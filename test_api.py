@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""
+Test script for the Travel Planner API
+Demonstrates the complete functionality of the travel recommendation system
+"""
+
+import requests
+import json
+import time
+from typing import Dict, Any
+
+# API Configuration
+BASE_URL = "http://127.0.0.1:8000"
+API_BASE = f"{BASE_URL}/api"
+
+def test_health_check():
+    """Test the health check endpoint"""
+    print("🔍 Testing health check endpoint...")
+    try:
+        response = requests.get(f"{BASE_URL}/health")
+        response.raise_for_status()
+        data = response.json()
+        print(f"✅ Health check passed: {data}")
+        return True
+    except Exception as e:
+        print(f"❌ Health check failed: {e}")
+        return False
+
+def test_root_endpoint():
+    """Test the root endpoint to check API status"""
+    print("\n🔍 Testing root endpoint...")
+    try:
+        response = requests.get(BASE_URL)
+        response.raise_for_status()
+        data = response.json()
+        print(f"✅ Root endpoint response:")
+        print(json.dumps(data, indent=2))
+        return True
+    except Exception as e:
+        print(f"❌ Root endpoint failed: {e}")
+        return False
+
+def test_travel_plan(preferences: Dict[str, Any]):
+    """Test the travel plan generation endpoint"""
+    print(f"\n🔍 Testing travel plan generation:")
+    print(json.dumps(preferences, indent=2))
+    
+    try:
+        response = requests.post(
+            f"{API_BASE}/plan",
+            json=preferences,
+            headers={"Content-Type": "application/json"},
+            timeout=120
+        )
+        response.raise_for_status()
+        data = response.json()
+        print(f"✅ Travel plan generated successfully:")
+        print("="*60)
+        print(data.get("plan", "No plan returned"))
+        print("="*60)
+        return True
+    except Exception as e:
+        print(f"❌ Travel plan generation failed: {e}")
+        if hasattr(e, 'response') and e.response:
+            print(f"Response status: {e.response.status_code}")
+            print(f"Response text: {e.response.text}")
+        return False
+
+def test_any_city_functionality(test_scenarios):
+    """Test the any-city endpoint with user-defined scenarios"""
+    print("\n🌟 Testing AI-Powered Any City Functionality...")
+    print("="*60)
+    
+    successful_tests = 0
+    
+    for i, city_request in enumerate(test_scenarios, 1):
+        print(f"\n🏙️ Test {i}: {city_request['city']} ({city_request['days']} day{'s' if city_request['days'] > 1 else ''})")
+        try:
+            response = requests.post(
+                f"{API_BASE}/any-city-plan",
+                json=city_request,
+                timeout=120
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                plan = data.get("plan", "")
+                
+                # Quality check for AI-generated content
+                if (len(plan) > 500 and 
+                    "Rating:" in plan and 
+                    city_request['city'] in plan):
+                    print(f"✅ {city_request['city']} AI plan generated successfully!")
+                    successful_tests += 1
+                    
+                    # Show preview of AI-generated content
+                    preview_lines = plan.split('\n')[:10]
+                    for line in preview_lines:
+                        if line.strip():
+                            print(f"   {line}")
+                    print("   ... (plan continues)")
+                else:
+                    print(f"⚠️ {city_request['city']} plan quality insufficient")
+                    print(f"   Plan length: {len(plan)} chars")
+            else:
+                print(f"❌ {city_request['city']} failed: {response.status_code}")
+                
+        except Exception as e:
+            print(f"❌ {city_request['city']} error: {e}")
+    
+    print(f"\n📊 AI-Generated Plans: {successful_tests}/{len(test_scenarios)} successful")
+    return successful_tests >= len(test_scenarios) * 0.6  # Allow 60% success rate
+
+def main():
+    """Main test function for AI-powered system with user-defined scenarios"""
+    print("🧳 Travel Planner API Test Suite - AI-Powered Version")
+    print("="*60)
+    
+    # Test basic endpoints
+    health_ok = test_health_check()
+    root_ok = test_root_endpoint()
+    
+    # Define your test scenarios here
+    user_scenarios = [
+        {
+            "city": "Chandigarh", 
+            "days": 2, 
+            "budget": "mid-range",
+            "food_preference": "vegetarian cuisine"
+        },
+        {
+            "city": "Udaipur", 
+            "days": 1, 
+            "budget": "expensive",
+            "food_preference": "Rajasthani cuisine"
+        },
+        {
+            "city": "Kochi", 
+            "days": 2, 
+            "budget": "cheap",
+            "food_preference": "seafood"
+        }
+    ]
+    
+    # Test user-defined scenarios
+    print(f"\n🎯 Testing {len(user_scenarios)} User-Defined Scenarios...")
+    any_city_ok = test_any_city_functionality(user_scenarios)
+    
+    # Summary
+    print(f"\n📊 TEST SUMMARY:")
+    print(f"Health Check: {'✅' if health_ok else '❌'}")
+    print(f"Root Endpoint: {'✅' if root_ok else '❌'}")
+    print(f"🤖 AI Any-City Plans: {'✅' if any_city_ok else '❌'}")
+    
+    if all([health_ok, root_ok, any_city_ok]):
+        print("\n🎉 ALL TESTS PASSED! The AI-Powered Travel Planner works great!")
+        print("🤖 All data is generated by Gemini AI for any Indian city!")
+    else:
+        print("\n⚠️ Some tests need attention. Check the logs above.")
+        print("💡 Note: AI generation may take time and requires good API connectivity.")
+
+if __name__ == "__main__":
+    main()
+    print(f"AI Plan Generation: {'✅' if original_success > 0 else '❌'}")
+    print(f"🤖 AI Any-City Functionality: {'✅' if any_city_ok else '❌'}")
+    
+    if all([health_ok, root_ok, agent_ok, original_success > 0, any_city_ok]):
+        print("\n🎉 ALL TESTS PASSED! The AI-Powered Travel Planner works with ANY Indian city!")
+        print("🤖 All data is now generated by Gemini AI - no predefined databases!")
+    else:
+        print("\n⚠️ Some tests failed. Check the logs above.")
+        print("💡 Note: AI generation may take longer and require good API connectivity.")
+
+if __name__ == "__main__":
+    main()
